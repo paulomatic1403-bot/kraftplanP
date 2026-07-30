@@ -205,6 +205,22 @@ body{
   font-size:16px;font-weight:700;cursor:pointer;
 }
 
+/* PAIN TRACKER */
+.pain-section{margin-bottom:18px;text-align:left}
+.pain-title{font-size:13px;font-weight:700;margin-bottom:8px}
+.pain-scale{display:grid;grid-template-columns:repeat(11,1fr);gap:4px}
+.pain-btn{
+  padding:8px 0;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);
+  color:var(--text2);font-size:13px;font-weight:700;cursor:pointer;text-align:center;
+}
+.pain-btn.sel{color:#000}
+.pain-hint{font-size:11px;color:var(--text3);margin-top:8px;line-height:1.4}
+.pain-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}
+.pain-row:last-child{border-bottom:none}
+.pain-dot{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-weight:800;font-size:13px;color:#000;flex-shrink:0}
+.pain-meta{flex:1;color:var(--text2)}
+
 /* PROGRESS */
 .pr-card{margin:0 16px 8px;border-radius:14px;background:var(--surface);border:1px solid var(--border);padding:14px 16px}
 .pr-card-row{display:flex;align-items:center;gap:10px}
@@ -348,6 +364,9 @@ body{
   <div class="section-header">Muscle Groups · W<span id="mg-week-label"></span></div>
   <div class="section-sub">Checked sets this week per muscle group. Green = minimum stimulus reached.</div>
   <div id="muscle-tracker"></div>
+  <div class="section-header">🦵 Knee Pain Log</div>
+  <div class="section-sub">Pain (0–10) rated after each session. Watch the trend: stable or falling = good, rising over sessions = back off load/plyos and check with physio.</div>
+  <div id="pain-log"></div>
 </div>
 
 <!-- HISTORY -->
@@ -412,7 +431,12 @@ body{
       </div>
     </div>
     <div class="comp-highlights" id="comp-highlights"></div>
-    <button class="comp-btn" onclick="closeCompletion()">Back to Plan</button>
+    <div class="pain-section">
+      <div class="pain-title">🦵 Knee pain during this session (0–10)</div>
+      <div class="pain-scale" id="pain-scale"></div>
+      <div class="pain-hint">0 = none. Aim to stay ≤ 3/10 and it should <strong>not worsen over the next 24h</strong>. If it climbs, ease off plyos and load next time.</div>
+    </div>
+    <button class="comp-btn" onclick="closeCompletion()">Save & Back to Plan</button>
   </div>
 </div>
 
@@ -687,6 +711,7 @@ let restTimer = null, restRemaining = 0, restTotal = 0, restExName = '';
 let currentScreen = 'home';
 let sessionStartTime = null, sessionTimerInterval = null;
 let completionDayKey = null;
+let pendingPain = null;   // knee pain rating selected in the completion modal
 let currentDayProgTab = 'A';
 
 function loadState() {
@@ -696,6 +721,7 @@ function loadState() {
   // defaults for newer fields (backwards compatible with old saved data)
   if(!s.profile) s.profile={age:'',height:'',weight:'',sex:'female'};
   if(!s.supersets) s.supersets={};
+  if(!s.painLog) s.painLog=[];
   return s;
 }
 function saveState() { localStorage.setItem('kpturn2026',JSON.stringify(state)); }
@@ -1111,13 +1137,39 @@ function showCompletion(day, done, total, vol, duration, exSummary) {
     }).join('')}
   `:'';
 
+  // knee pain scale (0–10)
+  pendingPain=null;
+  const ps=document.getElementById('pain-scale');
+  if(ps) ps.innerHTML=[0,1,2,3,4,5,6,7,8,9,10].map(n=>
+    `<button class="pain-btn" id="pain-btn-${n}" onclick="selectPain(${n})">${n}</button>`).join('');
+
   document.getElementById('completion-overlay').classList.add('active');
   if(navigator.vibrate) navigator.vibrate([100,60,100,60,200]);
 }
 
+function painColor(n){ return n<=3?'#30d158':n<=6?'#ffd60a':'#ff453a'; }
+function selectPain(n){
+  pendingPain=n;
+  for(let i=0;i<=10;i++){
+    const b=document.getElementById('pain-btn-'+i); if(!b) continue;
+    if(i===n){ b.classList.add('sel'); b.style.background=painColor(n); b.style.borderColor=painColor(n); }
+    else { b.classList.remove('sel'); b.style.background=''; b.style.borderColor=''; }
+  }
+}
+
 function closeCompletion() {
+  if(pendingPain!=null){
+    const h=state.history[0];
+    if(h) h.pain=pendingPain;
+    state.painLog=state.painLog||[];
+    state.painLog.unshift({
+      date:h?h.date:new Date().toISOString().slice(0,10),
+      week:h?h.weekNum:null, day:completionDayKey, pain:pendingPain
+    });
+    saveState();
+  }
   document.getElementById('completion-overlay').classList.remove('active');
-  currentDay=null; sessionSets={};
+  currentDay=null; sessionSets={}; pendingPain=null;
   goHome();
 }
 
@@ -1209,6 +1261,22 @@ function renderProgress() {
 
   // Muscle tracker
   renderMuscleTracker();
+
+  // Knee pain trend
+  renderPainTrend();
+}
+
+function renderPainTrend(){
+  const el=document.getElementById('pain-log'); if(!el) return;
+  const log=(state.painLog||[]).slice(0,14);
+  if(!log.length){ el.innerHTML='<div class="empty-chart">No pain entries yet. Rate your knee after a session.</div>'; return; }
+  el.innerHTML='<div class="pr-card">'+log.map(e=>{
+    const c=painColor(e.pain);
+    return `<div class="pain-row">
+      <div class="pain-dot" style="background:${c}">${e.pain}</div>
+      <span class="pain-meta">${formatDate(e.date)} · Day ${e.day||'?'}${e.week?' · W'+e.week:''}</span>
+    </div>`;
+  }).join('')+'</div>';
 }
 
 function renderProfile() {
