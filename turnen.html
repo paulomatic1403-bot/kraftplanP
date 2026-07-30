@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Gymnastics Strength — Off-Season 2026</title>
+<title>Lotti · Gymnastics Strength</title>
 <style>
 :root {
   --bg:#0d0d0d; --surface:#1c1c1e; --surface2:#2c2c2e; --border:#3a3a3c;
@@ -302,7 +302,7 @@ body{
 <div id="screen-home" class="screen active">
   <div class="app-header">
     <div style="display:flex;justify-content:space-between;align-items:center">
-      <div><h1>Gymnastics Strength</h1><div class="sub">Off-Season 2026 · 8 Weeks · knee/hip-aware</div></div>
+      <div><h1>Lotti's Strength</h1><div class="sub">Gymnastics Off-Season · 8 Weeks · knee/hip-aware</div></div>
       <div id="home-week-badge" style="font-size:13px;font-weight:700;background:var(--blue);color:#fff;padding:4px 12px;border-radius:10px"></div>
     </div>
   </div>
@@ -454,7 +454,7 @@ const MUSCLE_MAP = {
   'Side-Lying Abduction':   ['Glutes'],
   'Copenhagen Plank':       ['Adductors','Core'],
   'Dead Bug':               ['Core'],
-  'Weighted Pull-Up':       ['Back','Biceps'],
+  'Assisted Pull-Up':       ['Back','Biceps'],
   'Overhead Press':         ['Shoulders','Triceps'],
   'Plyo Push-Up':           ['Chest','Triceps','Shoulders'],
   'Ring Support Hold':      ['Shoulders','Core'],
@@ -533,7 +533,7 @@ const ALTERNATIVES = {
 
 const DAY_MAIN_EXERCISES = {
   A: ['Back Squat','Trap-Bar RDL'],
-  B: ['Weighted Pull-Up','Overhead Press'],
+  B: ['Assisted Pull-Up','Overhead Press'],
   C: ['Trap-Bar Jump','KB Swing'],
 };
 
@@ -546,7 +546,7 @@ const DAYS = {
     phases:[
       {label:'Tendon Prep — Isometric', exercises:[
         {name:'Spanish Squat Iso', baseSets:5, baseReps:'45s', pause:60, type:'isometric',
-          cue:'Band behind knees, shins vertical · hold hard at 70–80% · analgesic + tendon load · breathe, stay pain-free'},
+          cue:'WHAT: isometric quad + patellar-tendon hold. Loop a thick resistance band (or strap) around a fixed post at knee height and behind BOTH knees, stand facing away and lean your weight back into the band. HOW: bend knees to about 90°, keep shins vertical (knees stay over the ankles, do not travel forward), torso upright, weight in the heels. Hold hard at 70–80% effort for the full time. WHY: loads and calms the tendon (analgesic) without spinal load or knee shear. Keep it pain-free (≤3/10). No band? Use a wall sit as a substitute.'},
       ]},
       {label:'Max Strength — Heavy Slow Resistance', exercises:[
         {name:'Back Squat', baseSets:4, baseReps:'5', pause:180, type:'strength', isPR:true,
@@ -574,11 +574,11 @@ const DAYS = {
     label:'Upper — Strength + Power + Gymnastics', shortLabel:'Upper + Gym',
     color:'#0a84ff', colorBg:'#001a3a',
     description:'Overhead + pull strength · gymnastics trunk and shoulder',
-    mainExercises:['Weighted Pull-Up','Overhead Press'],
+    mainExercises:['Assisted Pull-Up','Overhead Press'],
     phases:[
       {label:'Upper Max Strength', exercises:[
-        {name:'Weighted Pull-Up', baseSets:4, baseReps:'5', pause:180, type:'strength', isPR:true,
-          cue:'Full ROM · chin over bar · controlled lower · add weight via belt or DB'},
+        {name:'Assisted Pull-Up', baseSets:4, baseReps:'6–8', pause:150, type:'strength',
+          cue:'Use band- or machine-assistance so you get 6–8 clean reps. Full ROM: chin over bar at top, arms fully straight at bottom, controlled 2–3s lower. PROGRESS week by week: reduce the assistance (thinner band / less machine help) → then bodyweight reps → later add weight. Slow negatives (jump up, lower 3–5s) also build the strength to get there.'},
         {name:'Overhead Press', baseSets:4, baseReps:'5', pause:180, type:'strength', isPR:true,
           cue:'Ribs down, glutes tight · no big lumbar arch · full lockout · gymnastics overhead strength'},
       ]},
@@ -634,12 +634,12 @@ const DAYS = {
   },
 };
 
-const PR_EXERCISES = ['Back Squat','Trap-Bar RDL','Weighted Pull-Up','Overhead Press'];
+const PR_EXERCISES = ['Back Squat','Trap-Bar RDL','Overhead Press'];
 
 // ── Bodyweight exercises: fraction of bodyweight that loads the movement.
 //    Entered weight = ADDED load on top (pull-up: +weight; push-up: usually 0). ──
 const BODYWEIGHT_EX = {
-  'Weighted Pull-Up':1.0, 'Plyo Push-Up':0.65, 'Nordic Curl':0.6, 'Single-Leg Step-Down':0.85,
+  'Plyo Push-Up':0.65, 'Nordic Curl':0.6, 'Single-Leg Step-Down':0.85,
 };
 
 // ── Strength standards: minimum 1RM/BW ratio to ENTER each level
@@ -650,7 +650,6 @@ const STRENGTH_STANDARDS = {
   'Back Squat':        {male:[0.75,1.25,1.75,2.25,2.75], female:[0.55,0.95,1.35,1.75,2.15]},
   'Trap-Bar RDL':      {male:[1.00,1.50,2.00,2.50,3.00], female:[0.75,1.15,1.55,1.95,2.35]},
   'Overhead Press':    {male:[0.35,0.55,0.80,1.10,1.40], female:[0.20,0.35,0.50,0.70,0.90]},
-  'Weighted Pull-Up':  {male:[1.00,1.20,1.45,1.75,2.05], female:[0.85,1.00,1.20,1.45,1.70], bwRatio:true},
 };
 
 // Age factor: <=30 = 1.0, gentle credit afterwards (masters-style), capped ~+45%.
