@@ -257,6 +257,43 @@ body{
 .section-header{padding:16px 16px 4px;font-size:18px;font-weight:700}
 .section-sub{padding:4px 16px 12px;font-size:13px;color:var(--text2);line-height:1.4}
 .empty-chart{color:var(--text3);font-size:13px;text-align:center;padding:16px}
+
+/* SET DELETE */
+.set-del-btn{
+  width:30px;height:42px;border:none;background:none;color:var(--text3);
+  font-size:15px;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;
+}
+.set-del-btn:active{color:var(--red)}
+.set-header-row .sh-del{width:30px;flex-shrink:0}
+
+/* SUPERSET */
+.ss-row{display:flex;align-items:center;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
+.ss-label{font-size:12px;color:var(--text2);flex-shrink:0}
+.ss-select{
+  flex:1;padding:7px 8px;border-radius:8px;border:1px solid var(--border);
+  background:var(--surface2);color:var(--text);font-size:12px;outline:none;
+}
+.ss-badge{display:inline-block;font-size:10px;font-weight:700;padding:1px 6px;border-radius:4px;
+  margin-left:6px;vertical-align:middle;background:var(--orange-bg);color:var(--orange)}
+
+/* PROFILE */
+.prof-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.prof-field{display:flex;flex-direction:column;gap:4px}
+.prof-field span{font-size:11px;color:var(--text2);text-transform:uppercase;letter-spacing:.4px}
+.prof-input{padding:9px 8px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);
+  color:var(--text);font-size:15px;font-weight:600;text-align:center;outline:none;-webkit-appearance:none}
+.prof-input:focus{border-color:var(--blue)}
+.sex-toggle{display:flex;gap:6px}
+.sex-btn{flex:1;padding:9px 4px;border-radius:8px;border:1.5px solid var(--border);background:var(--surface2);
+  color:var(--text2);font-size:13px;font-weight:600;cursor:pointer}
+.sex-btn.active{background:var(--blue);border-color:var(--blue);color:#fff}
+.std-row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--border)}
+.std-row:last-child{border-bottom:none}
+.std-name{flex:1;font-size:13px;font-weight:600}
+.std-sub{font-size:11px;color:var(--text3);margin-top:2px;font-weight:400}
+.std-badge{font-size:10px;font-weight:800;padding:3px 8px;border-radius:6px;flex-shrink:0}
+.std-bar-wrap{width:70px;height:6px;background:var(--surface2);border-radius:3px;overflow:hidden;flex-shrink:0}
+.std-bar{height:100%;border-radius:3px}
 </style>
 </head>
 <body>
@@ -291,7 +328,10 @@ body{
 
 <!-- PROGRESS -->
 <div id="screen-progress" class="screen">
-  <div class="app-header"><h1>Progress</h1><div class="sub">PRs · Progression · Muscle Groups</div></div>
+  <div class="app-header"><h1>Progress</h1><div class="sub">Profile · PRs · Progression · Muscle Groups</div></div>
+  <div class="section-header">Profile & Strength Level</div>
+  <div class="section-sub">Your data → compound lifts rated vs. bodyweight (sex- & age-adjusted).</div>
+  <div id="profile-section"></div>
   <div class="section-header">Personal Records</div>
   <div class="section-sub">Enter weight + reps → app calculates estimated 1RM (Epley) and weekly targets.</div>
   <div id="pr-list"></div>
@@ -419,7 +459,6 @@ const MUSCLE_MAP = {
   'Lateral Box Jump':       ['Quads','Glutes','Calves'],
   'Bounding':               ['Quads','Glutes','Hamstrings'],
   'Front Squat':            ['Quads','Core'],
-  'Hip Thrust':             ['Glutes','Hamstrings'],
   'Copenhagen Plank':       ['Adductors','Core'],
   'Push Press':             ['Shoulders','Triceps'],
   'Speed Bench (50%)':      ['Chest','Triceps','Shoulders'],
@@ -479,7 +518,6 @@ const ALTERNATIVES = {
   'Lateral Box Jump':       ['Lateral Bound', 'Skater Jump', 'Lateral Step-Up'],
   'Bounding':               ['A-Skip', 'Broad Jump ×5', 'Single-Leg Hop'],
   'Front Squat':            ['Goblet Squat', 'Zercher Squat', 'DB Front Squat'],
-  'Hip Thrust':             ['Glute Bridge', 'Single-Leg Glute Bridge', 'Cable Pull-Through'],
   'Copenhagen Plank':       ['Side-Lying Hip Adduction', 'Adductor Machine', 'Sumo Squat'],
   'Push Press':             ['DB Push Press', 'Landmine Push Press', 'DB Jerk'],
   'Speed Bench (50%)':      ['Banded Push-Up', 'DB Speed Press', 'Clap Push-Up'],
@@ -572,8 +610,6 @@ const DAYS = {
       {label:'Posterior Chain', exercises:[
         {name:'Front Squat', baseSets:3, baseReps:'5', pause:150, type:'power', isPR:true,
           cue:'Elbows high · upright torso · clean carryover · tempo: 2s down, explosive drive up'},
-        {name:'Hip Thrust', baseSets:3, baseReps:'10', pause:90, type:'hypertrophy',
-          cue:'Full hip extension at the top · squeeze glutes and hold · neutral spine throughout'},
         {name:'Copenhagen Plank', baseSets:3, baseReps:'20–30s', pause:60, type:'prevention',
           cue:'Adductor activation · upper leg on bench · hips aligned · do not let hips drop'},
       ]},
@@ -639,6 +675,48 @@ const DAYS = {
 
 const PR_EXERCISES = ['Back Squat','Romanian Deadlift','Bankdrücken','Klimmziehen (gew.)','Military Press','Hang Power Clean','Front Squat','Push Press'];
 
+// ── Bodyweight exercises: fraction of bodyweight that loads the movement.
+//    Entered weight = ADDED load on top (pull-up: +weight; push-up: usually 0). ──
+const BODYWEIGHT_EX = {
+  'Klimmziehen (gew.)':1.0, 'Plyo Push-up':0.65, 'Nordic Curl':0.6,
+};
+
+// ── Strength standards: minimum 1RM/BW ratio to ENTER each level
+//    [Novice, Intermediate, Advanced, Elite, World Class]. bwRatio = (BW+added)/BW. ──
+const STRENGTH_LEVELS = ['Beginner','Novice','Intermediate','Advanced','Elite','World Class'];
+const LEVEL_COLORS   = ['#8e8e93','#0a84ff','#30d158','#bf5af2','#ff9f0a','#ff453a'];
+const STRENGTH_STANDARDS = {
+  'Back Squat':         {male:[0.75,1.25,1.75,2.25,2.75], female:[0.55,0.95,1.35,1.75,2.15]},
+  'Bankdrücken':        {male:[0.50,0.75,1.25,1.75,2.00], female:[0.30,0.50,0.75,1.05,1.35]},
+  'Military Press':     {male:[0.35,0.55,0.80,1.10,1.40], female:[0.20,0.35,0.50,0.70,0.90]},
+  'Front Squat':        {male:[0.60,1.05,1.50,1.90,2.30], female:[0.45,0.80,1.15,1.50,1.85]},
+  'Push Press':         {male:[0.50,0.75,1.05,1.40,1.75], female:[0.35,0.55,0.75,1.00,1.30]},
+  'Hang Power Clean':   {male:[0.50,0.75,1.05,1.35,1.60], female:[0.35,0.55,0.75,1.00,1.20]},
+  'Klimmziehen (gew.)': {male:[1.00,1.20,1.45,1.75,2.05], female:[0.85,1.00,1.20,1.45,1.70], bwRatio:true},
+};
+
+// Age factor: <=30 = 1.0, gentle credit afterwards (masters-style), capped ~+45%.
+function ageFactor(age){ age=parseFloat(age); if(!age||age<=30) return 1.0; return 1+Math.min(0.45,(age-30)*0.008); }
+// Bodyweight contribution (kg) for a bodyweight exercise, 0 if BW unknown.
+function bwLoad(exName){ const p=state.profile; if(!p||!p.weight) return 0; return (BODYWEIGHT_EX[exName]||0)*parseFloat(p.weight); }
+// Effective load per rep for volume (adds bodyweight where relevant).
+function effWeight(exName,w){ return (parseFloat(w)||0)+bwLoad(exName); }
+// Classify a compound lift vs. strength standards (sex- + age-adjusted). null if no data.
+function classifyLift(exName){
+  const std=STRENGTH_STANDARDS[exName]; const p=state.profile;
+  if(!std||!p||!p.weight) return null;
+  const pr=state.prs[exName]; const e=pr&&pr.est1rm; if(!e) return null;
+  const bw=parseFloat(p.weight); if(!bw) return null;
+  const thr=std[p.sex==='female'?'female':'male']; if(!thr) return null;
+  const adj=e*ageFactor(p.age);
+  const ratio=std.bwRatio ? (bw+adj)/bw : adj/bw;
+  let lvl=0; for(let i=0;i<thr.length;i++){ if(ratio>=thr[i]) lvl=i+1; }
+  const nextThr=lvl<thr.length?thr[lvl]:null;
+  const prevThr=lvl>0?thr[lvl-1]:(std.bwRatio?1:0);
+  const pct=nextThr!==null?Math.min(100,Math.max(2,Math.round((ratio-prevThr)/(nextThr-prevThr)*100))):100;
+  return {level:lvl,label:STRENGTH_LEVELS[lvl],color:LEVEL_COLORS[lvl],ratio,nextThr,pct,oneRM:Math.round(adj)};
+}
+
 // ══════════════════════════════════
 // STATE
 // ══════════════════════════════════
@@ -647,6 +725,7 @@ let state = loadState();
 let currentDay = null;
 let currentWeekNum = null;
 let sessionSets = {};
+let expandedIdx = 0;   // which exercise card is open (single-open accordion)
 let restTimer = null, restRemaining = 0, restTotal = 0, restExName = '';
 let currentScreen = 'home';
 let sessionStartTime = null, sessionTimerInterval = null;
@@ -654,8 +733,13 @@ let completionDayKey = null;
 let currentDayProgTab = 'A';
 
 function loadState() {
-  try { const r=localStorage.getItem('kp2026'); if(r) return JSON.parse(r); } catch(e) {}
-  return {currentWeek:1,sessions:{},prs:{},progressionData:{},history:[]};
+  let s=null;
+  try { const r=localStorage.getItem('kp2026'); if(r) s=JSON.parse(r); } catch(e) {}
+  if(!s) s={currentWeek:1,sessions:{},prs:{},progressionData:{},history:[]};
+  // defaults for newer fields (backwards compatible with old saved data)
+  if(!s.profile) s.profile={age:'',height:'',weight:'',sex:'male'};
+  if(!s.supersets) s.supersets={};
+  return s;
 }
 function saveState() { localStorage.setItem('kp2026',JSON.stringify(state)); }
 function resetData() {
@@ -786,7 +870,7 @@ function setWeek(n) { state.currentWeek=n; saveState(); renderHome(); }
 // ══════════════════════════════════
 
 function startSession(dayKey) {
-  currentDay=dayKey; currentWeekNum=state.currentWeek;
+  currentDay=dayKey; currentWeekNum=state.currentWeek; expandedIdx=0;
   const day=DAYS[dayKey]; const sk=`W${currentWeekNum}-${dayKey}`;
   const w=WEEKS[currentWeekNum-1];
 
@@ -826,6 +910,8 @@ function renderExercises() {
     html+=`<div class="phase-divider">${phase.label}</div>`;
     phase.exercises.forEach(ex=>{
       const idx=exGlobalIdx++; const sets=sessionSets[ex.name]||[];
+      const ssMap=state.supersets[currentDay]||{}; const ssPartner=ssMap[ex.name];
+      const dayExNames=day.phases.flatMap(p=>p.exercises.map(e=>e.name));
       const doneSets=sets.filter(s=>s.done).length;
       const allDone=doneSets===sets.length&&sets.length>0;
       const inProg=doneSets>0&&!allDone;
@@ -849,6 +935,7 @@ function renderExercises() {
             onclick="toggleSet('${esc(ex.name)}',${si},${idx},${ex.pause})">
             ${s.done?'✓':''}
           </button>
+          <button class="set-del-btn" onclick="removeSet('${esc(ex.name)}',${si})" title="Delete set">✕</button>
         </div>
       `).join('');
 
@@ -862,25 +949,32 @@ function renderExercises() {
       `:'';
 
       html+=`
-        <div class="ex-card ${allDone?'completed':inProg?'in-progress':''} ${idx===0?'expanded':''}" id="ex-card-${idx}">
+        <div class="ex-card ${allDone?'completed':inProg?'in-progress':''} ${idx===expandedIdx?'expanded':''}" id="ex-card-${idx}">
           <div class="ex-header" onclick="toggleExpand(${idx})">
             <div class="ex-status-dot"></div>
             <div class="ex-header-info">
               <div class="ex-name">
                 ${exName(ex.name)}
                 <span class="ex-type-badge" style="background:${t.bg};color:${t.color}">${t.label}</span>
+                ${ssPartner?`<span class="ss-badge">⚡ SS: ${exName(ssPartner)}</span>`:''}
               </div>
-              <div class="ex-target">${ex.baseSets}×${ex.baseReps} · ${pauseLabel}${suggest?' · ~'+suggest+'kg':''}</div>
+              <div class="ex-target">${ex.baseSets}×${ex.baseReps} · ${ssPartner?'superset →':pauseLabel}${suggest?' · ~'+suggest+'kg':''}${bwLoad(ex.name)?' · +'+Math.round(bwLoad(ex.name))+'kg BW':''}</div>
             </div>
             <span class="ex-chevron">›</span>
           </div>
           <div class="ex-body">
             <div class="ex-cue">${ex.cue}</div>
             ${suggest?`<div class="set-suggestion">W${currentWeekNum} target: <strong>${suggest} kg</strong> (${w.pct[0]}–${w.pct[1]}% 1RM)</div>`:''}
-            <div class="set-header-row"><span>kg</span><span>reps</span><span class="sh-btn"></span></div>
+            <div class="set-header-row"><span>kg</span><span>reps</span><span class="sh-btn"></span><span class="sh-del"></span></div>
             ${setsHTML}
             <button class="add-set-btn" onclick="addSet('${esc(ex.name)}',${idx})">+ Add Set</button>
             <div class="sets-summary">${doneSets}/${sets.length} sets · ${getSetsSummary(ex.name)}</div>
+            <div class="ss-row"><span class="ss-label">⚡ Superset with</span>
+              <select class="ss-select" onchange="setSuperset('${esc(ex.name)}',this.value)">
+                <option value="">— none —</option>
+                ${dayExNames.filter(n=>n!==ex.name).map(n=>`<option value="${n}" ${ssPartner===n?'selected':''}>${exName(n)}</option>`).join('')}
+              </select>
+            </div>
             ${altHTML}
           </div>
         </div>
@@ -901,7 +995,30 @@ function getSetsSummary(n) {
   if(!s.length) return '—';
   return 'max '+Math.max(...s.map(x=>parseFloat(x.weight)||0))+'kg';
 }
-function toggleExpand(idx) { document.getElementById('ex-card-'+idx).classList.toggle('expanded'); }
+function toggleExpand(idx) {
+  // single-open accordion: only the actively opened card stays open
+  expandedIdx = (expandedIdx===idx) ? -1 : idx;
+  renderExercises();
+}
+function removeSet(exName,si) {
+  if(!sessionSets[exName]) return;
+  if(sessionSets[exName].length<=1) { showToast('At least one set required'); return; }
+  sessionSets[exName].splice(si,1);
+  autosaveSession(); renderExercises();
+}
+function setSuperset(exName,partner) {
+  const day=currentDay;
+  state.supersets=state.supersets||{};
+  const map=state.supersets[day]=state.supersets[day]||{};
+  const oldPartner=map[exName]; if(oldPartner) delete map[oldPartner];
+  delete map[exName];
+  if(partner) {
+    const pOld=map[partner]; if(pOld) delete map[pOld];
+    delete map[partner];
+    map[exName]=partner; map[partner]=exName;
+  }
+  saveState(); renderExercises();
+}
 
 function updateSet(exName,si,field,val) {
   if(!sessionSets[exName]) return;
@@ -919,21 +1036,18 @@ function toggleSet(exName,si,exIdx,pauseSecs) {
     if(ex) s.reps=ex.baseReps.split('–')[0];
   }
   s.done=!s.done;
+  const ssPartner=(state.supersets[currentDay]||{})[exName];
   if(s.done) {
     checkPR(exName,parseFloat(s.weight),parseInt(s.reps));
-    if(pauseSecs>0) startRest(pauseSecs,exName);
+    if(ssPartner) { showToast('→ Superset: '+exName(ssPartner)); }
+    else if(pauseSecs>0) { startRest(pauseSecs,exName); }
     const allDone=sessionSets[exName].every(s2=>s2.done);
     if(allDone) {
       const allEx=DAYS[currentDay].phases.flatMap(p=>p.exercises);
       const cur=allEx.findIndex(e=>e.name===exName);
       if(cur>=0&&cur<allEx.length-1) {
-        setTimeout(()=>{
-          const nc=document.getElementById('ex-card-'+(cur+1));
-          if(nc&&!nc.classList.contains('expanded')) {
-            nc.classList.add('expanded');
-            nc.scrollIntoView({behavior:'smooth',block:'start'});
-          }
-        },400);
+        expandedIdx=cur+1;
+        setTimeout(()=>{ const nc=document.getElementById('ex-card-'+(cur+1)); if(nc) nc.scrollIntoView({behavior:'smooth',block:'start'}); },300);
       }
     }
   }
@@ -956,9 +1070,7 @@ function addSet(exName,idx) {
   if(!sessionSets[exName]) return;
   const last=sessionSets[exName][sessionSets[exName].length-1];
   sessionSets[exName].push({weight:last?last.weight:'',reps:last?last.reps:'',done:false});
-  autosaveSession(); renderExercises();
-  const card=document.getElementById('ex-card-'+idx);
-  if(card) card.classList.add('expanded');
+  expandedIdx=idx; autosaveSession(); renderExercises();
 }
 
 function autosaveSession() {
@@ -978,9 +1090,9 @@ function finishSession() {
     s.forEach(set=>{
       if(set.done) {
         doneSetsCount++;
-        const w=parseFloat(set.weight)||0;
+        const ew=effWeight(ex.name,set.weight);   // includes bodyweight for BW exercises
         const r=parseInt(set.reps)||0;
-        if(w>0&&r>0) totalVolume+=w*r;
+        if(ew>0&&r>0) totalVolume+=ew*r;
       }
     });
   }));
@@ -1095,6 +1207,7 @@ function vibrate() { if(navigator.vibrate) navigator.vibrate([200,100,200]); }
 // ══════════════════════════════════
 
 function renderProgress() {
+  renderProfile();
   // PR Cards
   document.getElementById('pr-list').innerHTML=PR_EXERCISES.map(ex=>{
     const pr=state.prs[ex]||{};
@@ -1139,6 +1252,58 @@ function renderProgress() {
 
   // Muscle tracker
   renderMuscleTracker();
+}
+
+function renderProfile() {
+  const p=state.profile||{};
+  const el=document.getElementById('profile-section');
+  if(!el) return;
+  let html=`<div class="pr-card">
+    <div class="prof-grid">
+      <label class="prof-field"><span>Age</span>
+        <input class="prof-input" type="number" inputmode="numeric" placeholder="yrs" value="${p.age||''}"
+          onchange="updateProfile('age',this.value)"></label>
+      <label class="prof-field"><span>Height (cm)</span>
+        <input class="prof-input" type="number" inputmode="numeric" placeholder="cm" value="${p.height||''}"
+          onchange="updateProfile('height',this.value)"></label>
+      <label class="prof-field"><span>Weight (kg)</span>
+        <input class="prof-input" type="number" inputmode="decimal" step="0.5" placeholder="kg" value="${p.weight||''}"
+          onchange="updateProfile('weight',this.value)"></label>
+      <div class="prof-field"><span>Sex</span>
+        <div class="sex-toggle">
+          <button class="sex-btn ${p.sex!=='female'?'active':''}" onclick="updateProfile('sex','male')">Male</button>
+          <button class="sex-btn ${p.sex==='female'?'active':''}" onclick="updateProfile('sex','female')">Female</button>
+        </div>
+      </div>
+    </div>`;
+  if(p.weight&&p.height){ const h=parseFloat(p.height)/100; const bmi=parseFloat(p.weight)/(h*h);
+    html+=`<div style="font-size:12px;color:var(--text2);margin-top:10px">BMI <strong style="color:var(--text)">${bmi.toFixed(1)}</strong>${p.age?' · Age '+p.age:''}${p.sex?' · '+(p.sex==='female'?'Female':'Male'):''}</div>`; }
+  html+='</div>';
+
+  if(!p.weight){
+    html+='<div class="pr-card" style="font-size:13px;color:var(--text3)">Enter your bodyweight above to rate your compound lifts against strength standards.</div>';
+  } else {
+    let rows='';
+    Object.keys(STRENGTH_STANDARDS).forEach(ex=>{
+      const c=classifyLift(ex); if(!c) return;
+      const ratioLbl=STRENGTH_STANDARDS[ex].bwRatio ? c.ratio.toFixed(2)+'× BW total' : c.ratio.toFixed(2)+'× BW';
+      const nextLbl=c.nextThr!==null ? `${c.pct}% → ${STRENGTH_LEVELS[c.level+1]}` : 'Max level reached';
+      rows+=`<div class="std-row">
+        <div class="std-name">${exName(ex)}<div class="std-sub">${c.oneRM}kg · ${ratioLbl} · ${nextLbl}</div></div>
+        <div class="std-bar-wrap"><div class="std-bar" style="width:${c.pct}%;background:${c.color}"></div></div>
+        <span class="std-badge" style="background:${c.color}22;color:${c.color}">${c.label}</span>
+      </div>`;
+    });
+    html+= rows ? `<div class="pr-card">${rows}</div>`
+      : '<div class="pr-card" style="font-size:13px;color:var(--text3)">Enter weight × reps for a compound lift in Personal Records below to see your strength level.</div>';
+  }
+  el.innerHTML=html;
+}
+
+function updateProfile(field,val) {
+  state.profile=state.profile||{age:'',height:'',weight:'',sex:'male'};
+  state.profile[field] = (field==='sex') ? val : (val===''?'':(parseFloat(val)||''));
+  saveState(); renderProfile();
 }
 
 function updatePR(exN,field,val) {
